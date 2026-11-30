@@ -20,3 +20,9 @@ window.ICONS = {
 
 window.svgIcon = (name) =>
   `<svg class="icon" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${window.ICONS[name] || window.ICONS.star}</svg>`;
+
+window.DAY_ICONS = {
+  1: "star", 2: "ornament", 3: "candle", 4: "mitten", 5: "bell", 6: "tree", 7: "snowflake", 8: "ginger",
+  9: "gift", 10: "holly", 11: "candy", 12: "wreath", 13: "moon", 14: "stocking", 15: "globe", 16: "ornament",
+  17: "bell", 18: "candy", 19: "snowflake", 20: "heart", 21: "gift", 22: "holly", 23: "tree", 24: "star",
+};

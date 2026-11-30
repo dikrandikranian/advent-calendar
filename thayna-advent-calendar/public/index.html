@@ -47,25 +47,12 @@
 
   <div class="toast" id="toast" role="status"></div>
 
-  <div class="modal" id="modal" hidden>
-    <div class="modal-backdrop" data-close></div>
-    <article class="gift-card" role="dialog" aria-modal="true" aria-labelledby="giftTitle">
-      <button class="close" data-close aria-label="Close">×</button>
-      <div class="ribbon"><span id="giftDate">December 1</span></div>
-      <div class="gift-inner">
-        <div class="gift-icon" id="giftIcon"></div>
-        <h2 id="giftTitle"></h2>
-        <figure class="gift-image" id="giftImageWrap" hidden><img id="giftImage" alt="" /></figure>
-        <p class="gift-message" id="giftMessage"></p>
-        <a class="gift-link" id="giftLink" target="_blank" rel="noopener" hidden></a>
-        <div class="gift-sign">✦ ✦ ✦</div>
-      </div>
-    </article>
-  </div>
 
   <canvas id="confetti" aria-hidden="true"></canvas>
 
   <script src="icons.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <script src="giftcard.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

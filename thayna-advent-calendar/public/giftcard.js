@@ -1,0 +1,199 @@
+/* The gift pop-up, shared by the calendar and the admin preview. */
+(() => {
+  "use strict";
+  const MONTH = "December";
+
+  const html = `
+  <div class="modal" id="modal" hidden>
+    <div class="modal-backdrop" data-close></div>
+    <article class="gift-card" role="dialog" aria-modal="true" aria-labelledby="giftTitle">
+      <button class="close" data-close aria-label="Close">×</button>
+      <div class="ribbon"><span id="giftDate"></span></div>
+      <div class="gift-inner">
+        <div class="gift-icon" id="giftIcon"></div>
+        <h2 id="giftTitle"></h2>
+        <p class="gift-message" id="giftMessage"></p>
+        <figure class="gift-image" id="giftImageWrap" hidden><img id="giftImage" alt="" /></figure>
+
+        <section class="voucher" id="voucher" hidden>
+          <div class="voucher-top">
+            <span class="voucher-kicker">✦ Gift card ✦</span>
+            <span class="voucher-value" id="vValue"></span>
+          </div>
+          <div class="voucher-body">
+            <div class="vrow" id="vCodeRow" hidden>
+              <span class="vlabel">Code</span>
+              <div class="vcode"><code id="vCode"></code><button class="copy" data-copy="vCode" type="button">Copy</button></div>
+            </div>
+            <div class="vrow" id="vPinRow" hidden>
+              <span class="vlabel">PIN</span>
+              <div class="vcode"><code id="vPin"></code><button class="copy" data-copy="vPin" type="button">Copy</button></div>
+            </div>
+            <div class="vqr" id="vQrWrap" hidden>
+              <div class="qrbox" id="vQr"></div>
+              <span class="vhint">Show this at the counter or scan it</span>
+            </div>
+          </div>
+          <a class="vdownload" id="vDownload" hidden download>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 19h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span id="vDownloadLabel">Download</span>
+          </a>
+        </section>
+
+        <a class="gift-link" id="giftLink" target="_blank" rel="noopener" hidden></a>
+        <div class="gift-sign">✦ ✦ ✦</div>
+      </div>
+    </article>
+  </div>`;
+  document.body.insertAdjacentHTML("beforeend", html);
+  const $ = (id) => document.getElementById(id);
+
+  function qrSvg(text) {
+    try {
+      const qr = window.qrcode(0, "M");
+      qr.addData(unescape(encodeURIComponent(text)));
+      qr.make();
+      return qr.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
+    } catch (e) { return ""; }
+  }
+
+  function show(g) {
+    $("giftDate").textContent = `${MONTH} ${g.day}`;
+    $("giftIcon").innerHTML = window.svgIcon((window.DAY_ICONS || {})[g.day]);
+    $("giftTitle").textContent = g.title || `Day ${g.day}`;
+    $("giftMessage").textContent = g.message || "";
+    $("giftMessage").hidden = !g.message;
+
+    if (g.image) { $("giftImage").src = g.image; $("giftImageWrap").hidden = false; }
+    else { $("giftImage").removeAttribute("src"); $("giftImageWrap").hidden = true; }
+
+    // voucher
+    const hasQr = !!(g.qr || g.qrText);
+    const hasVoucher = !!(g.code || g.pin || hasQr || g.file || g.value);
+    $("voucher").hidden = !hasVoucher;
+    $("vValue").textContent = g.value || "";
+    $("vValue").hidden = !g.value;
+    $("vCode").textContent = g.code || ""; $("vCodeRow").hidden = !g.code;
+    $("vPin").textContent = g.pin || ""; $("vPinRow").hidden = !g.pin;
+    $("vQrWrap").hidden = !hasQr;
+    $("vQr").innerHTML = g.qr ? `<img src="${g.qr}" alt="QR code" />` : g.qrText ? qrSvg(g.qrText) : "";
+    const dl = $("vDownload");
+    dl.onclick = null;
+    if (g.file) {
+      dl.href = g.file.url; dl.setAttribute("download", g.file.name || "gift");
+      $("vDownloadLabel").textContent = "Download your gift";
+      dl.hidden = false;
+    } else if (g.code || hasQr) {
+      dl.href = "#"; dl.removeAttribute("download");
+      $("vDownloadLabel").textContent = "Download gift card";
+      dl.onclick = (e) => { e.preventDefault(); downloadCard(g); };
+      dl.hidden = false;
+    } else dl.hidden = true;
+
+    const link = $("giftLink");
+    if (g.link) { link.href = g.link; link.textContent = g.linkLabel || "Open your surprise"; link.hidden = false; }
+    else link.hidden = true;
+
+    document.querySelectorAll(".copy").forEach((b) => (b.textContent = "Copy"));
+    $("modal").hidden = false;
+    document.body.style.overflow = "hidden";
+    document.querySelector(".gift-card").scrollTop = 0;
+  }
+
+  // ---- auto-generated gift card image (code, PIN, QR — never the photo) ----
+  const loadImg = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+
+  async function qrImage(g) {
+    if (g.qr) return loadImg(g.qr);
+    const qr = window.qrcode(0, "M");
+    qr.addData(unescape(encodeURIComponent(g.qrText))); qr.make();
+    return loadImg(qr.createDataURL(12, 2));
+  }
+
+  async function downloadCard(g) {
+    const btn = $("vDownloadLabel"); const before = btn.textContent; btn.textContent = "Preparing…";
+    try {
+      await document.fonts.ready;
+      const W = 1080, H = 1560, c = document.createElement("canvas"); c.width = W; c.height = H;
+      const x = c.getContext("2d");
+      const GOLD = "#e6c36a", LIGHT = "#fff3c9", CREAM = "#fbf1dc", INK = "#4a0610";
+      const bg = x.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#ad2236"); bg.addColorStop(1, "#4d0812");
+      x.fillStyle = bg; x.fillRect(0, 0, W, H);
+      x.strokeStyle = "rgba(255,255,255,.035)"; x.lineWidth = 8;
+      for (let i = -H; i < W; i += 26) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + H, H); x.stroke(); }
+      const rr = (x0, y0, w, h, r) => { x.beginPath(); x.roundRect(x0, y0, w, h, r); };
+      x.lineWidth = 6; x.strokeStyle = GOLD; rr(28, 28, W - 56, H - 56, 38); x.stroke();
+      x.lineWidth = 2; rr(50, 50, W - 100, H - 100, 28); x.stroke();
+      x.textAlign = "center"; x.textBaseline = "alphabetic";
+      const fit = (t, font, size, max) => { let s = size; do { x.font = font.replace("{s}", s); s -= 2; } while (x.measureText(t).width > max && s > 14); };
+      const star = (cx, cy, r) => { x.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * .42 : r; x.lineTo(cx + q * Math.cos(a), cy + q * Math.sin(a)); } x.closePath(); x.fill(); };
+      x.fillStyle = GOLD; star(W / 2, 118, 28);
+      x.fillStyle = LIGHT; x.font = '700 30px "Cinzel Decorative", Georgia, serif'; x.fillText("THAYNA'S ADVENT CALENDAR", W / 2, 192);
+      x.fillStyle = GOLD; x.font = '400 64px "Great Vibes", cursive'; x.fillText(`${MONTH} ${g.day}`, W / 2, 262);
+      x.fillRect(220, 296, W - 440, 2);
+      const title = (g.title || "Your gift").replace(/^[^\p{L}\p{N}]+/u, "");
+      x.fillStyle = CREAM; fit(title, '700 {s}px "Cormorant Garamond", Georgia, serif', 68, W - 200); x.fillText(title, W / 2, 380);
+      let y = 410;
+      if (g.value) { x.fillStyle = GOLD; x.font = '700 44px "Cinzel Decorative", Georgia, serif'; x.fillText(g.value, W / 2, 462); y = 490; }
+      if (g.qr || g.qrText) {
+        const img = await qrImage(g); const qs = 500, qx = (W - qs) / 2, qy = y + 30;
+        x.fillStyle = LIGHT; rr(qx - 34, qy - 34, qs + 68, qs + 68, 34); x.fill();
+        x.fillStyle = "#fff"; rr(qx - 22, qy - 22, qs + 44, qs + 44, 26); x.fill();
+        x.imageSmoothingEnabled = false; x.drawImage(img, qx, qy, qs, qs);
+        x.fillStyle = CREAM; x.font = 'italic 34px "Cormorant Garamond", Georgia, serif'; x.fillText("Show this QR at the counter", W / 2, qy + qs + 82);
+        y = qy + qs + 110;
+      }
+      const field = (label, value) => {
+        x.fillStyle = GOLD; x.font = '700 28px "Cinzel Decorative", Georgia, serif'; x.fillText(label, W / 2, y + 30);
+        x.fillStyle = "#fbf4e4"; rr(130, y + 48, W - 260, 100, 20); x.fill(); x.strokeStyle = GOLD; x.lineWidth = 3; x.stroke();
+        x.fillStyle = INK; fit(value, '700 {s}px ui-monospace, Menlo, Consolas, monospace', 54, W - 320); x.fillText(value, W / 2, y + 116);
+        y += 175;
+      };
+      if (g.code) field("GIFT CARD CODE", g.code);
+      if (g.pin) field("PIN", g.pin);
+      x.fillStyle = GOLD; star(W / 2 - 56, H - 92, 11); star(W / 2, H - 92, 15); star(W / 2 + 56, H - 92, 11);
+      // crop unused space at the bottom
+      const out = document.createElement("canvas"); const h = Math.min(H, Math.max(y + 170, 900));
+      if (h < H) {
+        out.width = W; out.height = h; const o = out.getContext("2d"); o.drawImage(c, 0, 0);
+        o.fillStyle = bg; // redraw bottom frame
+        o.strokeStyle = GOLD; o.lineWidth = 6; o.beginPath(); o.roundRect(28, 28, W - 56, h - 56, 38); o.stroke();
+        o.lineWidth = 2; o.beginPath(); o.roundRect(50, 50, W - 100, h - 100, 28); o.stroke();
+        o.fillStyle = GOLD; const s2 = (cx, cy, r) => { o.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * .42 : r; o.lineTo(cx + q * Math.cos(a), cy + q * Math.sin(a)); } o.closePath(); o.fill(); };
+        s2(W / 2 - 56, h - 92, 11); s2(W / 2, h - 92, 15); s2(W / 2 + 56, h - 92, 11);
+      }
+      const final = h < H ? out : c;
+      const blob = await new Promise((r) => final.toBlob(r, "image/png"));
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a"); a.href = url; a.download = `December-${g.day}-gift-card.png`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+      btn.textContent = before;
+    } catch (e) {
+      btn.textContent = "Couldn't save — take a screenshot instead";
+      setTimeout(() => (btn.textContent = before), 4000);
+    }
+  }
+
+  function close() { $("modal").hidden = true; document.body.style.overflow = ""; }
+
+  async function copy(btn) {
+    const text = $(btn.dataset.copy).textContent;
+    try { await navigator.clipboard.writeText(text); }
+    catch (e) {
+      const r = document.createRange(); r.selectNodeContents($(btn.dataset.copy));
+      const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+      try { document.execCommand("copy"); } catch (_) {}
+    }
+    btn.textContent = "Copied ✓";
+    setTimeout(() => (btn.textContent = "Copy"), 1800);
+  }
+
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("[data-close]")) close();
+    const c = e.target.closest(".copy"); if (c) copy(c);
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
+
+  window.GiftCard = { show, close };
+})();

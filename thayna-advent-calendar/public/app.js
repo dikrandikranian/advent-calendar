@@ -6,11 +6,7 @@
   // [columns, rows] for the special doors
   const SPANS = { 24: [2, 2], 2: [2, 1], 17: [2, 1], 18: [2, 1], 21: [2, 1], 23: [2, 1], 7: [1, 2], 8: [1, 2], 12: [1, 2], 16: [1, 2] };
   const THEMES = ["red", "green", "gold", "navy", "plaid", "candy", "cream", "ice"];
-  const ICON_FOR = {
-    1: "star", 2: "ornament", 3: "candle", 4: "mitten", 5: "bell", 6: "tree", 7: "snowflake", 8: "ginger",
-    9: "gift", 10: "holly", 11: "candy", 12: "wreath", 13: "moon", 14: "stocking", 15: "globe", 16: "ornament",
-    17: "bell", 18: "candy", 19: "snowflake", 20: "heart", 21: "gift", 22: "holly", 23: "tree", 24: "star",
-  };
+  const ICON_FOR = window.DAY_ICONS;
   const DEMO_GIFTS = {
     1: { title: "Let the countdown begin!", message: "Every day until Christmas, a little something is waiting for you behind one of these doors.\n\nToday: a hot chocolate date, on me. ☕" },
     2: { title: "Cozy night in", message: "Blanket, popcorn and your pick of Christmas movie tonight." },
@@ -169,24 +165,7 @@
     }, wasOpen ? 0 : 750);
   }
 
-  function showGift(g) {
-    $("#giftDate").textContent = fmtDate(g.day);
-    $("#giftIcon").innerHTML = window.svgIcon(ICON_FOR[g.day]);
-    $("#giftTitle").textContent = g.title || `Day ${g.day}`;
-    $("#giftMessage").textContent = g.message || "";
-    $("#giftMessage").hidden = !g.message;
-    const wrap = $("#giftImageWrap"), img = $("#giftImage");
-    if (g.image) { img.src = g.image; wrap.hidden = false; } else { img.removeAttribute("src"); wrap.hidden = true; }
-    const link = $("#giftLink");
-    if (g.link) { link.href = g.link; link.textContent = g.linkLabel || "Open your surprise"; link.hidden = false; }
-    else link.hidden = true;
-    $("#modal").hidden = false;
-    document.body.style.overflow = "hidden";
-    $(".gift-card").scrollTop = 0;
-  }
-  function closeModal() { $("#modal").hidden = true; document.body.style.overflow = ""; }
-  document.addEventListener("click", (e) => { if (e.target.closest("[data-close]")) closeModal(); });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
+  const showGift = (g) => window.GiftCard.show(g);
 
   let toastTimer;
   function toast(html) {

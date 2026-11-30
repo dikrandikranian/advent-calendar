@@ -70,6 +70,13 @@
     .login { max-width: 420px; margin: 30px auto; text-align: center; }
     a { color: var(--gold-light); }
     .small { font-size: .92rem; opacity: .8; }
+    .sect { margin: 22px 0 0; padding-top: 14px; border-top: 1px dashed rgba(230,195,106,.3); font-family: "Cinzel Decorative", serif; font-size: .95rem; color: var(--gold-light); letter-spacing: .05em; }
+    .sect .small { font-family: "Cormorant Garamond", serif; letter-spacing: 0; font-style: italic; }
+    .body > .sect:first-child { border-top: 0; margin-top: 6px; }
+    .hintline { margin-top: 6px; font-style: italic; }
+    .fname { display: inline-block; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
+    .row.nowrap { flex-wrap: nowrap; } .row.nowrap input { flex: 1; min-width: 0; }
+    .thumb:empty { display: none; }
   </style>
 </head>
 <body>
@@ -103,23 +110,10 @@
   </div>
 
   <!-- same gift card as the calendar, for previews -->
-  <div class="modal" id="modal" hidden>
-    <div class="modal-backdrop" data-close></div>
-    <article class="gift-card" role="dialog" aria-modal="true">
-      <button class="close" data-close aria-label="Close">×</button>
-      <div class="ribbon"><span id="giftDate"></span></div>
-      <div class="gift-inner">
-        <div class="gift-icon" id="giftIcon"></div>
-        <h2 id="giftTitle"></h2>
-        <figure class="gift-image" id="giftImageWrap" hidden><img id="giftImage" alt="" /></figure>
-        <p class="gift-message" id="giftMessage"></p>
-        <a class="gift-link" id="giftLink" target="_blank" rel="noopener" hidden></a>
-        <div class="gift-sign">✦ ✦ ✦</div>
-      </div>
-    </article>
-  </div>
 
   <script src="icons.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <script src="giftcard.js"></script>
   <script src="admin.js"></script>
 </body>
 </html>

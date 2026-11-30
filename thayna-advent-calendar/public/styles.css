@@ -17,6 +17,7 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html { background: #050d1c; }
 html, body { margin: 0; }
 body {
@@ -305,8 +306,8 @@ footer .dot { margin: 0 6px; }
 .gift-icon { width: 64px; height: 64px; margin: 10px auto 0; color: var(--red); --accent: var(--green); }
 .gift-icon .icon { width: 100%; height: 100%; filter: none; }
 .gift-card h2 { margin: 4px 0 10px; font-family: "Great Vibes", cursive; font-weight: 400; font-size: clamp(2.4rem, 9vw, 3.2rem); line-height: 1.05; color: var(--red); }
-.gift-image { margin: 6px auto 16px; padding: 8px; background: #fff; border-radius: 6px; box-shadow: 0 0 0 1px #e6c36a, 0 10px 24px rgba(60, 30, 0, .3); transform: rotate(-1.2deg); max-width: 92%; }
-.gift-image img { display: block; width: 100%; height: auto; max-height: 52vh; object-fit: contain; border-radius: 3px; }
+.gift-image { width: fit-content; margin: 16px auto 4px; padding: 8px 8px 26px; background: #fff; border-radius: 4px; box-shadow: 0 0 0 1px #e6c36a, 0 10px 24px rgba(60, 30, 0, .3); transform: rotate(-2.5deg); max-width: 72%; }
+.gift-image img { display: block; max-width: 100%; width: auto; height: auto; max-height: 34vh; object-fit: contain; border-radius: 2px; }
 .gift-message { margin: 0 auto; max-width: 42ch; font-size: 1.28rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 .gift-link {
   display: inline-block; margin-top: 18px; padding: 12px 26px; border-radius: 999px; text-decoration: none;
@@ -319,3 +320,59 @@ footer .dot { margin: 0 6px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .2s !important; }
 }
+
+/* ---------- gift card voucher (golden ticket) ---------- */
+.voucher {
+  position: relative; margin: 20px auto 4px; max-width: 400px; text-align: center; color: var(--cream);
+  border-radius: 16px; padding: 0 0 18px;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(255, 255, 255, .14), transparent 60%),
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, .03) 0 3px, transparent 3px 9px),
+    linear-gradient(165deg, #a51f34, #6d0f1c 70%, #4d0812);
+  box-shadow: inset 0 0 0 2px #e6c36a, inset 0 0 0 5px #7c1121, inset 0 0 0 6px rgba(230, 195, 106, .7);
+  /* ticket notches */
+  -webkit-mask: radial-gradient(circle 11px at 0 64px, transparent 98%, #000) left / 51% 100% no-repeat,
+                radial-gradient(circle 11px at 100% 64px, transparent 98%, #000) right / 51% 100% no-repeat;
+          mask: radial-gradient(circle 11px at 0 64px, transparent 98%, #000) left / 51% 100% no-repeat,
+                radial-gradient(circle 11px at 100% 64px, transparent 98%, #000) right / 51% 100% no-repeat;
+  animation: voucherIn .7s .15s both cubic-bezier(.2, 1.3, .4, 1);
+}
+@keyframes voucherIn { from { transform: translateY(14px) scale(.96); opacity: 0; } }
+.voucher-top { height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 24px; border-bottom: 2px dashed rgba(230, 195, 106, .55); }
+.voucher-kicker { font-family: "Cinzel Decorative", serif; font-weight: 700; font-size: .8rem; letter-spacing: .14em; color: var(--gold-light); }
+.voucher-value {
+  font-family: "Cinzel Decorative", serif; font-weight: 900; font-size: 1.45rem;
+  background: var(--foil); background-size: 220% auto; -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: shine 6s linear infinite; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .5));
+}
+.voucher-top:has(.voucher-value[hidden]) { justify-content: center; }
+.voucher-body { padding: 16px 18px 0; display: grid; gap: 12px; }
+.vrow { display: grid; gap: 5px; text-align: left; }
+.vlabel { font-size: .78rem; letter-spacing: .18em; text-transform: uppercase; color: var(--gold); padding-left: 4px; }
+.vcode {
+  display: flex; align-items: stretch; border-radius: 10px; overflow: hidden;
+  background: linear-gradient(180deg, #fffaf0, #f3e4c2); box-shadow: inset 0 0 0 1px #e6c36a, inset 0 2px 6px rgba(120, 80, 10, .25);
+}
+.vcode code {
+  flex: 1; min-width: 0; padding: 11px 12px; color: #4a0610; text-align: center;
+  font: 700 clamp(.82rem, 3.8vw, 1.1rem)/1.3 ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: 0; overflow-wrap: anywhere; padding-left: 8px; padding-right: 8px;
+  user-select: all; -webkit-user-select: all;
+}
+.copy {
+  flex: none; border: 0; cursor: pointer; padding: 0 11px; font-family: "Cinzel Decorative", serif; font-weight: 700; font-size: .72rem; letter-spacing: .05em;
+  color: #4a0610; background: var(--foil); background-size: 220% auto; border-left: 1px solid rgba(120, 80, 10, .35);
+}
+.vqr { display: grid; justify-items: center; gap: 8px; margin-top: 4px; }
+.qrbox {
+  width: min(210px, 62vw); aspect-ratio: 1; padding: 10px; border-radius: 14px; background: #fff;
+  box-shadow: 0 0 0 2px #e6c36a, 0 0 0 5px #fff3c9, 0 0 24px rgba(255, 220, 130, .45);
+}
+.qrbox img, .qrbox svg { display: block; width: 100%; height: 100%; object-fit: contain; }
+.vhint { font-style: italic; font-size: .98rem; opacity: .85; }
+.vdownload {
+  display: inline-flex; align-items: center; gap: 8px; margin-top: 16px; padding: 11px 22px; border-radius: 999px; text-decoration: none;
+  font-family: "Cinzel Decorative", serif; font-weight: 700; font-size: .82rem; letter-spacing: .05em; color: var(--gold-light);
+  background: rgba(0, 0, 0, .25); box-shadow: inset 0 0 0 1.5px var(--gold);
+}
+.vdownload svg { width: 18px; height: 18px; }
+.vdownload[hidden], .vrow[hidden], .vqr[hidden], .voucher[hidden], .voucher-value[hidden] { display: none; }
