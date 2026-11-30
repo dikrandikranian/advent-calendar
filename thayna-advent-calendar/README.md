@@ -60,3 +60,5 @@ If she opens a door before you've filled it in, she sees "still being wrapped by
 - Gifts, photos and opening times are saved in **Netlify Blobs**. That storage is included with Netlify, so there's no separate database or bill. This little site uses a tiny fraction of the free plan.
 - Add `?demo` to the URL (`/?demo`) to see the calendar with sample gifts. Demo mode doesn't touch your real data.
 - `DEBUG_NOW` (for example `2026-12-10T09:00:00-03:00`) makes the site pretend it's a different date, which is useful for testing. **Remove it afterwards.**
+
+_Last updated: Nov 30 — gift cards with QR codes and downloads._
