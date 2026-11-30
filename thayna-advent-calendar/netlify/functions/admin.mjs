@@ -1,6 +1,6 @@
 import {
   DAYS, store, parseDay, isUnlocked, unlockAt, getGift, getOpens, json, isAdmin,
-  notify, recipient, year, now,
+  notify, recipient, year, now, MEDIA,
 } from "../lib/shared.mjs";
 
 const MAX_IMAGE = 5.5 * 1024 * 1024;
@@ -15,18 +15,22 @@ export default async (req) => {
   const s = store();
   const url = new URL(req.url);
 
-  // Upload image: PUT /api/admin?day=N with the raw image as the body
+  // Upload media: PUT /api/admin?day=N&kind=image|qr|file&name=filename with the raw file as the body
   if (req.method === "PUT") {
     const d = parseDay(url.searchParams.get("day"));
-    if (!d) return json({ error: "Invalid day" }, 400);
-    const type = req.headers.get("content-type") || "image/jpeg";
-    if (!type.startsWith("image/")) return json({ error: "Only images are allowed" }, 400);
+    const kind = url.searchParams.get("kind") || "image";
+    if (!d || !MEDIA[kind]) return json({ error: "Invalid upload" }, 400);
+    const type = req.headers.get("content-type") || "application/octet-stream";
+    if (kind !== "file" && !type.startsWith("image/")) return json({ error: "Only images are allowed here" }, 400);
     const data = await req.arrayBuffer();
-    if (data.byteLength > MAX_IMAGE) return json({ error: "Image too large (max ~5 MB)" }, 413);
-    await s.set(`img-${d}`, data, { metadata: { type } });
+    if (data.byteLength > MAX_IMAGE) return json({ error: "File too large (max ~5 MB). For videos, use a link instead." }, 413);
+    const name = clip(url.searchParams.get("name") || "gift", 120);
+    await s.set(`${MEDIA[kind]}-${d}`, data, { metadata: { type, name } });
     const gift = (await getGift(s, d)) || {};
-    gift.hasImage = true;
-    gift.imageVersion = Date.now();
+    const flag = { image: "hasImage", qr: "hasQr", file: "hasFile" }[kind];
+    gift[flag] = true;
+    gift[`${kind}Version`] = Date.now();
+    if (kind === "file") gift.fileName = name;
     await s.setJSON(`gift-${d}`, gift);
     return json({ ok: true, gift });
   }
@@ -65,17 +69,23 @@ export default async (req) => {
         message: clip(g.message, 5000),
         link,
         linkLabel: clip(g.linkLabel, 60).trim(),
+        value: clip(g.value, 40).trim(),
+        code: clip(g.code, 300).trim(),
+        pin: clip(g.pin, 100).trim(),
+        qrText: clip(g.qrText, 1000).trim(),
         updatedAt: Date.now(),
       };
       await s.setJSON(`gift-${d}`, gift);
       return json({ ok: true, gift });
     }
 
-    case "removeImage": {
-      if (!d) return json({ error: "Invalid day" }, 400);
-      await s.delete(`img-${d}`);
+    case "removeImage":
+    case "removeMedia": {
+      const kind = body.kind || "image";
+      if (!d || !MEDIA[kind]) return json({ error: "Invalid request" }, 400);
+      await s.delete(`${MEDIA[kind]}-${d}`);
       const gift = (await getGift(s, d)) || {};
-      gift.hasImage = false;
+      gift[{ image: "hasImage", qr: "hasQr", file: "hasFile" }[kind]] = false;
       await s.setJSON(`gift-${d}`, gift);
       return json({ ok: true, gift });
     }
