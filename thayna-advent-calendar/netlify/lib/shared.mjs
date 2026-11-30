@@ -58,19 +58,29 @@ export async function getOpens(s) {
   return (await s.get("opens", { type: "json" })) || {};
 }
 
+export const MEDIA = { image: "img", qr: "qr", file: "file" };
+
 export function publicGift(d, gift) {
   if (!gift) return null;
+  const v = (k) => gift[`${k}Version`] || 1;
   return {
     day: d,
     title: gift.title || "",
     message: gift.message || "",
     link: gift.link || "",
     linkLabel: gift.linkLabel || "",
-    image: gift.hasImage ? `/api/image?day=${d}&v=${gift.imageVersion || 1}` : null,
+    value: gift.value || "",
+    code: gift.code || "",
+    pin: gift.pin || "",
+    qrText: gift.qrText || "",
+    image: gift.hasImage ? `/api/image?day=${d}&v=${v("image")}` : null,
+    qr: gift.hasQr ? `/api/image?day=${d}&kind=qr&v=${v("qr")}` : null,
+    file: gift.hasFile ? { url: `/api/image?day=${d}&kind=file&v=${v("file")}`, name: gift.fileName || "gift" } : null,
   };
 }
 
-export const hasContent = (g) => !!(g && (g.title || g.message || g.link || g.hasImage));
+export const hasContent = (g) =>
+  !!(g && (g.title || g.message || g.link || g.code || g.qrText || g.hasImage || g.hasQr || g.hasFile));
 
 /** Push notification via ntfy (free). Optional email copy via NOTIFY_EMAIL. */
 export async function notify(title, message, tags = ["gift", "christmas_tree"]) {
