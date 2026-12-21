@@ -13,6 +13,7 @@
         <div class="gift-icon" id="giftIcon"></div>
         <h2 id="giftTitle"></h2>
         <p class="gift-message" id="giftMessage"></p>
+        <div class="gift-choices" id="giftChoices" hidden></div>
         <figure class="gift-image" id="giftImageWrap" hidden><img id="giftImage" alt="" /></figure>
         <figure class="gift-video" id="giftVideo" hidden></figure>
 
@@ -76,6 +77,20 @@
   letter-spacing: .08em; color: #8a1a2b; }
 .gift-video video { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
 .gift-video iframe { position: absolute; left: 0; top: 0; border: 0; background: #000; transform-origin: 0 0; }
+.gift-choices { margin: 20px auto 4px; max-width: 420px; display: grid; gap: 12px; }
+.gift-choice { appearance: none; border: 0; cursor: pointer; width: 100%; padding: 16px 18px; border-radius: 16px; text-align: center;
+  font-family: "Cinzel Decorative", serif; font-weight: 700; font-size: 1rem; letter-spacing: .03em; line-height: 1.3; color: #4a0610;
+  background: var(--foil, linear-gradient(135deg,#fff3c9,#e6c36a,#b8892f)); background-size: 220% auto; animation: shine 6s linear infinite;
+  box-shadow: 0 6px 16px rgba(120, 80, 10, .35), inset 0 0 0 1px rgba(255, 255, 255, .6); transition: transform .15s, opacity .3s, filter .3s; }
+.gift-choice:hover { transform: translateY(-2px); }
+.gift-choice:disabled { cursor: default; transform: none; }
+.gift-choices .or { font-family: "Great Vibes", cursive; font-size: 1.6rem; color: #9a7424; line-height: .6; }
+.gift-choices.made .gift-choice:not(.picked) { opacity: .45; filter: grayscale(.6); }
+.gift-choice.picked { background: linear-gradient(135deg, #b3203a, #6e0a1c); color: #fff3c9; animation: none;
+  box-shadow: 0 0 0 3px #e6c36a, 0 10px 26px rgba(110, 10, 28, .45); }
+.gift-choice.picked::after { content: " ✓"; }
+.gift-choice-note { margin: 4px 0 0; font-size: 1.05rem; line-height: 1.45; color: #6e0a1c; }
+.gift-choice-note small { display: block; margin-top: 4px; font-size: .92rem; opacity: .75; font-style: italic; }
 .gift-link.gift-video-open { display: block; margin: 6px auto 0; padding: 4px; background: none; box-shadow: none; animation: none;
   font-family: inherit; font-weight: 400; font-size: .95rem; letter-spacing: 0; color: #9a7424; text-decoration: underline; opacity: .85; }`;
   document.head.appendChild(vcss);
@@ -127,12 +142,52 @@
     };
   }
 
+  // ---- "choose your gift" days: she taps an option and you get notified ----
+  const isAdminPage = /admin/.test(location.pathname);
+  function showChoices(g) {
+    const box = $("giftChoices");
+    const choices = Array.isArray(g.choices) ? g.choices : [];
+    if (!choices.length) { box.hidden = true; box.innerHTML = ""; return; }
+    let chosen = g.chosen ? g.chosen.index : null;
+    let busy = false;
+    const draw = (note) => {
+      box.classList.toggle("made", chosen !== null);
+      box.innerHTML = choices.map((c, i) =>
+        (i ? `<span class="or">or</span>` : "") +
+        `<button class="gift-choice${i === chosen ? " picked" : ""}" type="button" data-i="${i}">${esc(c)}</button>`).join("") +
+        (chosen !== null ? `<p class="gift-choice-note">${note || "Got it! I've been notified, and I'll make it happen 🤍"}<small>Changed your mind? Just tap the other one.</small></p>` : "");
+      box.querySelectorAll(".gift-choice").forEach((b) => (b.onclick = () => pick(Number(b.dataset.i))));
+    };
+    async function pick(i) {
+      if (busy || i === chosen) return;
+      busy = true;
+      box.querySelectorAll(".gift-choice").forEach((b) => (b.disabled = true));
+      const btn = box.querySelector(`[data-i="${i}"]`); const label = btn.textContent; btn.textContent = "Sending…";
+      try {
+        if (!isAdminPage) {
+          const r = await fetch("/api/choose", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ day: g.day, index: i }) });
+          if (!r.ok) throw new Error(r.status);
+        }
+        chosen = i; g.chosen = { index: i, label: choices[i] };
+        draw(isAdminPage ? "Preview only: nothing was sent." : null);
+      } catch (e) {
+        btn.textContent = label;
+        draw(); if (chosen === null) box.insertAdjacentHTML("beforeend", `<p class="gift-choice-note">Hmm, that didn't go through. Please try again in a moment.</p>`);
+      }
+      busy = false;
+    }
+    draw();
+    box.hidden = false;
+  }
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
   function show(g) {
     $("giftDate").textContent = `${MONTH} ${g.day}`;
     $("giftIcon").innerHTML = window.svgIcon((window.DAY_ICONS || {})[g.day]);
     $("giftTitle").textContent = g.title || `Day ${g.day}`;
     $("giftMessage").textContent = g.message || "";
     $("giftMessage").hidden = !g.message;
+    showChoices(g);
 
     const vid = videoOf(g.link);
     stopVideo();

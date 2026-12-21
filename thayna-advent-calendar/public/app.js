@@ -86,7 +86,7 @@
       cell.style.gridRow = `span ${h}`;
       cell.dataset.day = day;
       cell.innerHTML = `
-        <div class="inside"><div class="inside-label"><span class="big">${day === 24 ? "Merry Christmas" : "Opened"}</span><small>tap to see again</small></div></div>
+        <div class="inside">${insideHTML(day, info)}</div>
         <button class="door" aria-label="Door ${day}">
           <span class="face front" style="--sd:${(i * 0.37) % 7}s">
             <span class="frame"></span>
@@ -101,6 +101,25 @@
       calendarEl.appendChild(cell);
     });
     sizeCells();
+  }
+
+  // What she sees inside a door once it's open: the gift's picture and name
+  const escH = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  function splitTitle(t) {
+    const m = String(t || "").match(/^([^\p{L}\p{N}\s]+)\s+(.+)$/u);
+    return m ? [m[1], m[2]] : ["", String(t || "")];
+  }
+  function insideHTML(day, info) {
+    if (!info || (!info.title && !info.image)) {
+      return `<div class="inside-label"><span class="big">${day === 24 ? "Merry Christmas" : "Opened"}</span><small>tap to see again</small></div>`;
+    }
+    const [emoji, name] = splitTitle(info.title);
+    const [w, h] = SPANS[day] || [1, 1];
+    if (info.image && w * h > 1) {
+      return `<img class="inside-img" src="${escH(info.image)}" alt="" loading="lazy" />
+        <div class="inside-cap">${emoji ? `<span class="em">${emoji}</span>` : ""}<span class="nm">${escH(name)}</span></div>`;
+    }
+    return `<div class="inside-label prev">${emoji ? `<span class="em">${emoji}</span>` : ""}<span class="nm">${escH(name || `Day ${day}`)}</span></div>`;
   }
 
   function setCellState(cell, info) {
@@ -158,6 +177,10 @@
 
     const wasOpen = info.opened;
     info.opened = true;
+    if (res.gift && (res.gift.title !== info.title || res.gift.image !== info.image)) {
+      info.title = res.gift.title || ""; info.image = res.gift.image || null;
+      cell.querySelector(".inside").innerHTML = insideHTML(day, info);
+    }
     setCellState(cell, info);
     setTimeout(() => {
       showGift(res.gift);

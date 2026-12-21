@@ -76,6 +76,8 @@ export function publicGift(d, gift) {
     image: gift.hasImage ? `/api/image?day=${d}&v=${v("image")}` : null,
     qr: gift.hasQr ? `/api/image?day=${d}&kind=qr&v=${v("qr")}` : null,
     file: gift.hasFile ? { url: `/api/image?day=${d}&kind=file&v=${v("file")}`, name: gift.fileName || "gift" } : null,
+    choices: Array.isArray(gift.choices) ? gift.choices : [],
+    chosen: gift.chosen ? { index: gift.chosen.index, label: gift.chosen.label, at: gift.chosen.at } : null,
   };
 }
 

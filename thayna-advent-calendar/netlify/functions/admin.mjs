@@ -73,6 +73,9 @@ export default async (req) => {
         code: clip(g.code, 300).trim(),
         pin: clip(g.pin, 100).trim(),
         qrText: clip(g.qrText, 1000).trim(),
+        choices: Array.isArray(g.choices)
+          ? g.choices.map((c) => clip(c, 80).trim()).filter(Boolean).slice(0, 4)
+          : prev.choices || [],
         updatedAt: Date.now(),
       };
       await s.setJSON(`gift-${d}`, gift);
@@ -86,6 +89,14 @@ export default async (req) => {
       await s.delete(`${MEDIA[kind]}-${d}`);
       const gift = (await getGift(s, d)) || {};
       gift[{ image: "hasImage", qr: "hasQr", file: "hasFile" }[kind]] = false;
+      await s.setJSON(`gift-${d}`, gift);
+      return json({ ok: true, gift });
+    }
+
+    case "resetChoice": {
+      if (!d) return json({ error: "Invalid day" }, 400);
+      const gift = (await getGift(s, d)) || {};
+      delete gift.chosen;
       await s.setJSON(`gift-${d}`, gift);
       return json({ ok: true, gift });
     }
