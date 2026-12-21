@@ -64,7 +64,8 @@
 .gift-video { position: relative; margin: 18px auto 6px; padding: 8px 8px 26px; background: #fff; border-radius: 4px; width: min(100%, 440px);
   box-shadow: 0 0 0 1px #e6c36a, 0 10px 24px rgba(60, 30, 0, .3); transform: rotate(-1.5deg); }
 .gift-video .vstage { position: relative; aspect-ratio: 16 / 9; border-radius: 2px; overflow: hidden; background: radial-gradient(circle at 50% 40%, #7a1322, #2a0309); }
-.gift-video.tall .vstage { aspect-ratio: 9 / 16; max-height: 62vh; margin: 0 auto; }
+.gift-video.tall { width: min(80%, 300px); }
+.gift-video.tall .vstage { aspect-ratio: 9 / 16; }
 .gift-video .vposter { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .gift-video .vplay { position: absolute; inset: 0; margin: auto; width: 84px; height: 84px; border: 0; border-radius: 50%; cursor: pointer;
   background: var(--foil, linear-gradient(135deg,#fff3c9,#e6c36a,#b8892f)); background-size: 220% auto; animation: shine 6s linear infinite;
@@ -73,7 +74,8 @@
 .gift-video .vplay svg { width: 34px; height: 34px; margin-left: 6px; fill: #4a0610; }
 .gift-video .vcap { position: absolute; left: 0; right: 0; bottom: 4px; text-align: center; font-family: "Cinzel Decorative", serif; font-size: .78rem;
   letter-spacing: .08em; color: #8a1a2b; }
-.gift-video iframe, .gift-video video { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
+.gift-video video { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
+.gift-video iframe { position: absolute; left: 0; top: 0; border: 0; background: #000; transform-origin: 0 0; }
 .gift-link.gift-video-open { display: block; margin: 6px auto 0; padding: 4px; background: none; box-shadow: none; animation: none;
   font-family: inherit; font-weight: 400; font-size: .95rem; letter-spacing: 0; color: #9a7424; text-decoration: underline; opacity: .85; }`;
   document.head.appendChild(vcss);
@@ -113,6 +115,15 @@
         ? `<video src="${vid.file}" controls autoplay playsinline></video>`
         : `<iframe src="${vid.embed}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
       box.querySelector(".vcap").textContent = "";
+      const f = st.querySelector("iframe");
+      if (f) {
+        // players like Google Drive need a minimum width, so draw them larger and scale down to fit the frame
+        const fit = () => { const w = st.clientWidth, h = st.clientHeight; if (!w) return;
+          const W = Math.max(w, 400), H = Math.round(W * h / w);
+          f.style.width = W + "px"; f.style.height = H + "px"; f.style.transform = `scale(${w / W})`; };
+        fit();
+        if (window.ResizeObserver) { const ro = new ResizeObserver(fit); ro.observe(st); }
+      }
     };
   }
 
