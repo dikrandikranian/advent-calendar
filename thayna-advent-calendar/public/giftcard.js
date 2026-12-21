@@ -14,6 +14,7 @@
         <h2 id="giftTitle"></h2>
         <p class="gift-message" id="giftMessage"></p>
         <figure class="gift-image" id="giftImageWrap" hidden><img id="giftImage" alt="" /></figure>
+        <figure class="gift-video" id="giftVideo" hidden></figure>
 
         <section class="voucher" id="voucher" hidden>
           <div class="voucher-top">
@@ -57,6 +58,64 @@
     } catch (e) { return ""; }
   }
 
+  // ---- video gifts: a link to YouTube, Google Drive, Vimeo or an .mp4 plays inside the pop-up ----
+  const vcss = document.createElement("style");
+  vcss.textContent = `
+.gift-video { position: relative; margin: 18px auto 6px; padding: 8px 8px 26px; background: #fff; border-radius: 4px; width: min(100%, 440px);
+  box-shadow: 0 0 0 1px #e6c36a, 0 10px 24px rgba(60, 30, 0, .3); transform: rotate(-1.5deg); }
+.gift-video .vstage { position: relative; aspect-ratio: 16 / 9; border-radius: 2px; overflow: hidden; background: radial-gradient(circle at 50% 40%, #7a1322, #2a0309); }
+.gift-video.tall .vstage { aspect-ratio: 9 / 16; max-height: 62vh; margin: 0 auto; }
+.gift-video .vposter { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.gift-video .vplay { position: absolute; inset: 0; margin: auto; width: 84px; height: 84px; border: 0; border-radius: 50%; cursor: pointer;
+  background: var(--foil, linear-gradient(135deg,#fff3c9,#e6c36a,#b8892f)); background-size: 220% auto; animation: shine 6s linear infinite;
+  box-shadow: 0 8px 26px rgba(0,0,0,.45), 0 0 0 6px rgba(255,243,201,.35); display: grid; place-items: center; transition: transform .2s; }
+.gift-video .vplay:hover { transform: scale(1.07); }
+.gift-video .vplay svg { width: 34px; height: 34px; margin-left: 6px; fill: #4a0610; }
+.gift-video .vcap { position: absolute; left: 0; right: 0; bottom: 4px; text-align: center; font-family: "Cinzel Decorative", serif; font-size: .78rem;
+  letter-spacing: .08em; color: #8a1a2b; }
+.gift-video iframe, .gift-video video { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
+.gift-link.gift-video-open { display: block; margin: 6px auto 0; padding: 4px; background: none; box-shadow: none; animation: none;
+  font-family: inherit; font-weight: 400; font-size: .95rem; letter-spacing: 0; color: #9a7424; text-decoration: underline; opacity: .85; }`;
+  document.head.appendChild(vcss);
+
+  function videoOf(url) {
+    if (!url) return null;
+    let u; try { u = new URL(url); } catch (e) { return null; }
+    const h = u.hostname.replace(/^www\.|^m\./, "");
+    let m;
+    if (h === "youtu.be") return { embed: `https://www.youtube.com/embed/${u.pathname.slice(1)}?autoplay=1&playsinline=1&rel=0` };
+    if (h.endsWith("youtube.com")) {
+      const id = u.searchParams.get("v") || ((m = u.pathname.match(/\/(?:shorts|embed|live)\/([\w-]+)/)) && m[1]);
+      if (id) return { embed: `https://www.youtube.com/embed/${id}?autoplay=1&playsinline=1&rel=0`, tall: u.pathname.includes("/shorts/") };
+    }
+    if (h === "drive.google.com") {
+      const id = ((m = u.pathname.match(/\/file\/d\/([\w-]+)/)) && m[1]) || u.searchParams.get("id");
+      if (id) return { embed: `https://drive.google.com/file/d/${id}/preview` };
+    }
+    if (h === "vimeo.com" && (m = u.pathname.match(/^\/(\d+)/))) return { embed: `https://player.vimeo.com/video/${m[1]}?autoplay=1` };
+    if (/\.(mp4|webm|mov|m4v)$/i.test(u.pathname)) return { file: url };
+    return null;
+  }
+
+  function stopVideo() { const v = $("giftVideo"); v.innerHTML = ""; v.hidden = true; }
+
+  function showVideo(g, vid) {
+    const box = $("giftVideo");
+    const tall = vid.tall || /vertical|tall|portrait/i.test(g.linkLabel || "");
+    box.classList.toggle("tall", !!tall);
+    box.innerHTML = `<div class="vstage">${g.image ? `<img class="vposter" src="${g.image}" alt="" />` : ""}
+      <button class="vplay" type="button" aria-label="Play video"><svg viewBox="0 0 24 24"><path d="M6 4l15 8-15 8z"/></svg></button></div>
+      <span class="vcap">▶ press play</span>`;
+    box.hidden = false;
+    box.querySelector(".vplay").onclick = () => {
+      const st = box.querySelector(".vstage");
+      st.innerHTML = vid.file
+        ? `<video src="${vid.file}" controls autoplay playsinline></video>`
+        : `<iframe src="${vid.embed}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
+      box.querySelector(".vcap").textContent = "";
+    };
+  }
+
   function show(g) {
     $("giftDate").textContent = `${MONTH} ${g.day}`;
     $("giftIcon").innerHTML = window.svgIcon((window.DAY_ICONS || {})[g.day]);
@@ -64,7 +123,10 @@
     $("giftMessage").textContent = g.message || "";
     $("giftMessage").hidden = !g.message;
 
-    if (g.image) { $("giftImage").src = g.image; $("giftImageWrap").hidden = false; }
+    const vid = videoOf(g.link);
+    stopVideo();
+    if (vid) { showVideo(g, vid); $("giftImageWrap").hidden = true; }
+    else if (g.image) { $("giftImage").src = g.image; $("giftImageWrap").hidden = false; }
     else { $("giftImage").removeAttribute("src"); $("giftImageWrap").hidden = true; }
 
     // voucher
@@ -91,7 +153,9 @@
     } else dl.hidden = true;
 
     const link = $("giftLink");
-    if (g.link) { link.href = g.link; link.textContent = g.linkLabel || "Open your surprise"; link.hidden = false; }
+    link.classList.remove("gift-video-open");
+    if (vid) { link.href = g.link; link.textContent = "Trouble playing? Open the video ↗"; link.classList.add("gift-video-open"); link.hidden = false; }
+    else if (g.link) { link.href = g.link; link.textContent = g.linkLabel || "Open your surprise"; link.hidden = false; }
     else link.hidden = true;
 
     document.querySelectorAll(".copy").forEach((b) => (b.textContent = "Copy"));
@@ -175,7 +239,7 @@
     }
   }
 
-  function close() { $("modal").hidden = true; document.body.style.overflow = ""; }
+  function close() { stopVideo(); $("modal").hidden = true; document.body.style.overflow = ""; }
 
   async function copy(btn) {
     const text = $(btn.dataset.copy).textContent;
